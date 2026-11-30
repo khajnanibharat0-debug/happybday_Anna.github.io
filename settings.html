@@ -1,0 +1,144 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <meta name="robots" content="noindex, nofollow">
+  <title>Settings · Anna Birthday</title>
+  <style>
+    * { box-sizing: border-box; }
+    body {
+      margin: 0; min-height: 100vh; padding: 24px;
+      display: grid; place-items: center;
+      font-family: system-ui, -apple-system, Segoe UI, sans-serif;
+      color: #704d63;
+      background:
+        radial-gradient(circle at 12% 14%, rgba(255,224,236,.92), transparent 45%),
+        radial-gradient(circle at 88% 18%, rgba(232,208,250,.84), transparent 45%),
+        linear-gradient(145deg,#fff7f5,#fceaf2,#f8efff);
+    }
+    .panel {
+      width: min(680px, 100%); padding: 32px;
+      background: rgba(255,255,255,.9); border: 1px solid #f0d9e5;
+      border-radius: 26px; box-shadow: 0 20px 60px rgba(182,125,154,.18);
+    }
+    h1 { margin: 0 0 8px; font-family: Georgia,serif; font-weight: 500; color:#80566f; }
+    p { line-height: 1.65; }
+    .muted { color:#98788a; font-size: 13px; }
+    label { display:block; margin:18px 0 7px; font-size:14px; font-weight:600; }
+    input {
+      width:100%; padding:14px 16px; border:1px solid #e8c9d9;
+      border-radius:14px; font:inherit; outline:none;
+    }
+    input:focus { border-color:#b88ac9; box-shadow:0 0 0 3px #b88ac933; }
+    button,.link {
+      display:inline-block; border:0; border-radius:999px; padding:12px 20px;
+      margin-top:14px; font:inherit; font-weight:600; cursor:pointer;
+      color:white; background:linear-gradient(120deg,#d98cac,#b88ac9);
+      text-decoration:none;
+    }
+    .secondary { color:#80566f; background:#fff2f8; border:1px solid #edcfdf; }
+    .error { color:#b4234c; min-height:22px; font-size:13px; }
+    .hidden { display:none !important; }
+    .stats {
+      display:grid; grid-template-columns:repeat(auto-fit,minmax(180px,1fr));
+      gap:14px; margin:22px 0;
+    }
+    .stat { padding:20px; border-radius:18px; background:#fff4f8; border:1px solid #f1dce7; }
+    .number { font-size:32px; font-weight:700; color:#ad6d8d; }
+    .stat small { display:block; margin-top:4px; color:#98788a; }
+    .actions { display:flex; flex-wrap:wrap; gap:10px; }
+    @media(max-width:520px) { .panel { padding:24px 20px; } }
+  </style>
+</head>
+<body>
+  <main class="panel">
+    <section id="login">
+      <p class="muted">ANNA'S BIRTHDAY WEBSITE</p>
+      <h1>Private Settings</h1>
+      <p>Enter the password to open the visitor overview.</p>
+      <form id="loginForm">
+        <label for="password">Password</label>
+        <input id="password" type="password" autocomplete="current-password"
+               placeholder="Enter password" required>
+        <div id="error" class="error" role="alert"></div>
+        <button type="submit">Unlock settings</button>
+      </form>
+    </section>
+
+    <section id="dashboard" class="hidden">
+      <p class="muted">PRIVATE ADMIN AREA</p>
+      <h1>Visitor Overview</h1>
+      <p>Website traffic collected by GoatCounter.</p>
+      <div class="stats">
+        <div class="stat">
+          <div class="number" id="totalVisits">—</div>
+          <small>Total recorded visits</small>
+        </div>
+      </div>
+      <p id="status" class="muted" aria-live="polite">Loading visitor count…</p>
+      <div class="actions">
+        <a class="link" href="https://anna-birthday.goatcounter.com/"
+           target="_blank" rel="noopener noreferrer">Open detailed visitor report ↗</a>
+        <button class="secondary" id="refresh" type="button">Refresh count</button>
+        <button class="secondary" id="logout" type="button">Lock settings</button>
+      </div>
+      <p class="muted">
+        For individual visit dates and times, use the detailed GoatCounter report.
+        In GoatCounter, enable <b>Settings → Data collection → Individual pageviews</b>
+        to record each pageview's timestamp.
+      </p>
+    </section>
+    <p class="muted" style="margin-top:26px">← <a href="./">Back to birthday page</a></p>
+  </main>
+
+  <script>
+    // This is a front-end-only password gate, not strong security.
+    // Anyone who can inspect this file can discover the password.
+    const SETTINGS_PASSWORD = "password";
+    const GOATCOUNTER_CODE = "anna-birthday";
+    const TOTAL_COUNT_URL =
+      `https://${GOATCOUNTER_CODE}.goatcounter.com/counter/TOTAL.json`;
+
+    const login = document.getElementById("login");
+    const dashboard = document.getElementById("dashboard");
+    const error = document.getElementById("error");
+    const totalVisits = document.getElementById("totalVisits");
+    const status = document.getElementById("status");
+
+    document.getElementById("loginForm").addEventListener("submit", (event) => {
+      event.preventDefault();
+      if (document.getElementById("password").value === SETTINGS_PASSWORD) {
+        login.classList.add("hidden");
+        dashboard.classList.remove("hidden");
+        loadTotal();
+      } else {
+        error.textContent = "Incorrect password. Please try again.";
+      }
+    });
+
+    async function loadTotal() {
+      status.textContent = "Loading visitor count…";
+      try {
+        const response = await fetch(TOTAL_COUNT_URL, { cache: "no-store" });
+        if (!response.ok) throw new Error(`HTTP ${response.status}`);
+        const data = await response.json();
+        totalVisits.textContent = data.count ?? "0";
+        status.textContent = "Count loaded. New counts may take a little time to appear.";
+      } catch (err) {
+        totalVisits.textContent = "—";
+        status.textContent =
+          "Could not load the public total. Check your GoatCounter site code and enable visitor counts in GoatCounter settings.";
+      }
+    }
+
+    document.getElementById("refresh").addEventListener("click", loadTotal);
+    document.getElementById("logout").addEventListener("click", () => {
+      dashboard.classList.add("hidden");
+      login.classList.remove("hidden");
+      document.getElementById("password").value = "";
+      error.textContent = "";
+    });
+  </script>
+</body>
+</html>
